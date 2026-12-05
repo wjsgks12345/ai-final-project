@@ -36,7 +36,14 @@ def 정제(행들, 설정):
             continue
 
         try:
-            값 = int(원값)
+            if 설정["이름"] == "운동기록" and 원값.strip().endswith("시간"):
+                값 = float(원값.strip()[:-2]) * 60
+                if 값.is_integer():
+                    값 = int(값)
+            elif 설정["이름"] == "운동기록" and 원값.strip().endswith("분"):
+                값 = int(원값.strip()[:-1])
+            else:
+                값 = int(원값)
         except ValueError:
             버림["숫자가 아님"] += 1
             continue
