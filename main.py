@@ -8,6 +8,7 @@
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
+import argparse
 import csv
 
 import config
@@ -83,6 +84,19 @@ def 표_찍기(제목, 값들, 단위):
         print("  %-12s %10s %s" % (분류, format(값들[분류], ","), 단위))
 
 
+def 결과_내보내기(남김):
+    """분류별 합계, 건수, 최댓값을 result.csv에 저장한다."""
+    합계, 건수, 최대 = 묶기(남김)
+
+    with open("result.csv", "w", newline="", encoding="utf-8-sig") as 파일:
+        쓰기 = csv.writer(파일)
+        쓰기.writerow(["종목", "합계", "건수", "최댓값"])
+        for 분류 in sorted(합계, key=lambda k: -합계[k]):
+            쓰기.writerow([분류, 합계[분류], 건수[분류], 최대[분류]])
+
+    print("결과를 result.csv에 저장했습니다.")
+
+
 def 분석하고_출력하기(남김, 설정):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     단위 = 설정["단위"]
@@ -103,19 +117,42 @@ def 분석하고_출력하기(남김, 설정):
 
 
 def main():
+    인자_처리기 = argparse.ArgumentParser(description="운동기록을 분석합니다.")
+    인자_처리기.add_argument(
+        "--find",
+        metavar="종목",
+        help="입력한 종목의 운동기록만 분석합니다.",
+    )
+    인자_처리기.add_argument(
+        "--export",
+        action="store_true",
+        help="분류별 결과를 result.csv로 저장합니다.",
+    )
+    인자 = 인자_처리기.parse_args()
+
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
     print("읽은 행 수: %d" % len(행들))
 
-    남김, 버림 = 정제(행들, 설정)
+    전체_남김, 버림 = 정제(행들, 설정)
+    남김 = 전체_남김
+    if 인자.find is not None:
+        남김 = [행 for 행 in 전체_남김 if 행[1] == 인자.find]
+
     print("분석할 행 수: %d" % len(남김))
     print("버린 행 수: %d  (%s)" % (
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    if 인자.find is not None and len(남김) == 0:
+        print("'%s' 종목의 기록이 없습니다." % 인자.find)
+    else:
+        분석하고_출력하기(남김, 설정)
+
+    if 인자.export:
+        결과_내보내기(전체_남김)
 
 
 if __name__ == "__main__":
